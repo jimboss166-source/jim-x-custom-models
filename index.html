@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JIM X CUSTOM MODELS</title>
+<style>
+:root{--green:#242424;--blue:#3a3a3a;--bg:#000000;--ink:#ffffff}
+*{box-sizing:border-box}
+body{margin:0;background:#000000;font-family:Arial,"Noto Sans Bengali",sans-serif;color:#ffffff}
+header{padding:22px 14px 12px;text-align:center}
+.top-actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.outline{border:2px solid #ffffff;color:#ffffff;background:#000000;border-radius:13px;padding:13px 24px;font-size:19px;cursor:pointer}
+.whatsapp{display:block;margin:22px auto 0;border:2px solid #ffffff;border-radius:10px;padding:10px 22px;font-size:18px;font-weight:600;background:#000000;color:#ffffff;cursor:pointer;min-width:190px}
+.search-wrap{padding:14px 18% 8px}
+#search{width:100%;padding:10px 13px;border:2px solid #777777;border-radius:11px;font-size:15px;background:#151515;outline:none}
+#search:focus{border-color:#2aa653}
+main{max-width:900px;margin:18px auto;padding:0 16px 45px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.card{background:#000000;border-radius:22px;padding:22px 16px 25px;text-align:center;border:1px solid #333333;background:#151515;box-shadow:0 3px 12px #ffffff0a;min-width:0}
+.card img{width:100%;max-width:230px;aspect-ratio:1/1;object-fit:cover;border-radius:14px;background:#3a3a3a}
+.card h2{font-size:22px;margin:24px 0 20px;line-height:1.35}
+.card h2 em{color:#087ff5;font-style:italic}
+.btn{display:block;width:86%;max-width:210px;margin:12px auto 0;padding:14px 8px;border:0;border-radius:14px;color:#fff;font-size:19px;cursor:pointer}
+.download{background:#111}.copy{background:#3a3a3a}
+.dots{position:fixed;right:12px;top:12px;border:2px solid #ffffff;background:#171717;color:#ffffff;font-size:14px;font-weight:700;border-radius:12px;min-width:92px;height:42px;padding:0 10px;cursor:pointer;z-index:5}
+.menu{display:none;position:fixed;right:15px;top:58px;background:#151515;padding:8px;border-radius:12px;box-shadow:0 5px 20px #ffffff20;z-index:6}
+.menu button{display:block;border:0;background:#151515;color:#fff;padding:12px 18px;width:150px;text-align:left;font-size:16px;cursor:pointer}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:10;align-items:center;justify-content:center;padding:18px}
+.panel{background:#151515;color:#fff;border:1px solid #444;border-radius:18px;padding:22px;width:min(440px,100%);max-height:90vh;overflow:auto}
+.panel h2{margin-top:0}
+.panel input,.panel textarea{width:100%;padding:12px;margin:7px 0 12px;border:1px solid #555;border-radius:9px;font-size:16px;background:#222;color:#fff}
+.panel button{border:0;border-radius:9px;padding:11px 15px;background:var(--green);color:white;font-size:16px;cursor:pointer;margin:4px}
+.panel .secondary{background:#444}
+.note{font-size:13px;color:#bbbbbb;line-height:1.5}
+.empty{text-align:center;padding:35px;color:#bbbbbb;display:none}
+@media(max-width:390px){.card{padding:15px 10px}.card h2{font-size:19px}.btn{font-size:16px}.outline{padding:11px 16px;font-size:17px}}
+</style>
+</head>
+<body>
+<button class="dots" aria-label="Admin menu" onclick="toggleMenu()">⚙ ADMIN</button>
+<div class="menu" id="menu"><button onclick="openAdmin()">Admin Panel</button></div>
+<header>
+  <div class="top-actions">
+    <button class="outline" onclick="requestModel()">Request Model</button>
+    <button class="outline" onclick="contactUs()">Contact US</button>
+  </div>
+  <button class="whatsapp" onclick="openWhatsApp()">🟢 WhatsApp Channel</button>
+</header>
+<div class="search-wrap"><input id="search" type="search" placeholder="🔎 Search models..." oninput="render()"></div>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty">কোনো মডেল পাওয়া যায়নি।</div>
+</main>
+<div class="modal" id="loginModal"><div class="panel">
+  <h2>Admin Login</h2>
+  <input id="adminPass" type="password" placeholder="Admin password">
+  <button onclick="login()">Login</button><button class="secondary" onclick="closeModal('loginModal')">Cancel</button>
+  <p class="note">এটি শুধু HTML প্রিভিউ। ব্রাউজারের ভেতরের পাসওয়ার্ড অনলাইনে নিরাপদ নয়।</p>
+</div></div>
+<div class="modal" id="adminModal"><div class="panel">
+  <h2>Admin Panel</h2>
+  <input id="modelName" placeholder="Model name (optional for multiple files)">
+  <input id="modelImage" placeholder="Image URL (optional)">
+  <input id="modelLink" placeholder="External download link (optional)">
+  <label for="modelFiles" style="display:block;margin:8px 0;color:#fff">অথবা ফোন থেকে ফাইল বেছে নাও (একসঙ্গে অনেকগুলো):</label>
+  <input id="modelFiles" type="file" multiple>
+  <textarea id="modelDesc" placeholder="Description (optional)" rows="2"></textarea>
+  <button onclick="addModel()">Add Model / Upload Files</button>
+  <button class="secondary" onclick="closeModal('adminModal')">Close</button>
+  <div id="adminList"></div>
+</div></div>
+<script>
+const ADMIN_PASSWORD = "JrCom#82!Tiger@2026"; // Preview only. Change for local testing; never use as online security.
+const sample = [];
+let models = JSON.parse(localStorage.getItem("jimx_models")||"null") || sample;
+let admin=false;
+function save(){localStorage.setItem("jimx_models",JSON.stringify(models))}
+let fileDB;
+function openFileDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open("JIMXCustomModelsFiles",1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("files"))db.createObjectStore("files")};
+  req.onsuccess=()=>{fileDB=req.result;resolve(fileDB)};
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function storeFile(id,file){
+ const db=fileDB||await openFileDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("files","readwrite");
+  tx.objectStore("files").put({blob:file,name:file.name,type:file.type||"application/octet-stream"},String(id));
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error);
+ });
+}
+async function readFile(id){
+ const db=fileDB||await openFileDB();
+ return new Promise((resolve,reject)=>{
+  const req=db.transaction("files","readonly").objectStore("files").get(String(id));
+  req.onsuccess=()=>resolve(req.result||null);
+  req.onerror=()=>reject(req.error);
+ });
+}
+async function removeStoredFile(id){
+ try{const db=fileDB||await openFileDB();await new Promise((resolve,reject)=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(String(id));tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}catch(e){}
+}
+function render(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const filtered=models.filter(m=>(m.name+" "+(m.desc||"")).toLowerCase().includes(q));
+ document.getElementById("grid").innerHTML=filtered.map(m=>`
+ <article class="card">
+  ${m.image?`<img src="${escapeHtml(m.image)}" alt="${escapeHtml(m.name)}" onerror="this.style.visibility='hidden'">`:""}
+  <h2>${escapeHtml(m.name)}</h2>
+  ${m.desc?`<p>${escapeHtml(m.desc)}</p>`:""}
+  <button class="btn download" onclick="downloadModel('${m.id}')">Download</button>
+  <button class="btn copy" onclick="copyLink('${m.id}')">Copy Link</button>
+ </article>`).join("");
+ document.getElementById("empty").style.display=filtered.length?"none":"block";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function downloadModel(id){
+ const m=models.find(x=>String(x.id)===String(id));if(!m)return;
+ if(m.localFile){
+  try{
+   const saved=await readFile(id);
+   if(!saved){alert("ফাইলটি এই ব্রাউজারে পাওয়া যাচ্ছে না।");return}
+   const url=URL.createObjectURL(saved.blob),a=document.createElement("a");
+   a.href=url;a.download=saved.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }catch(e){alert("ফাইলটি পড়া যায়নি।")}
+  return;
+ }
+ if(!m.link||m.link==="#"){alert("এই মডেলের ডাউনলোড লিংক এখনো যোগ করা হয়নি।");return}
+ window.open(m.link,"_blank","noopener");
+}
+async function copyLink(id){
+ const m=models.find(x=>String(x.id)===String(id));if(!m)return;
+ if(m.localFile){alert("ফোনে আপলোড করা ফাইলের লিংক শুধু এই ব্রাউজারে কাজ করে। অনলাইনে সবার জন্য দিতে হলে সার্ভারে ফাইল আপলোড করতে হবে।");return}
+ if(!m.link||m.link==="#"){alert("কপি করার মতো লিংক যোগ করা হয়নি।");return}
+ try{await navigator.clipboard.writeText(m.link);alert("Download link copied!")}catch(e){prompt("লিংক কপি করো:",m.link)}
+}
+function toggleMenu(){const el=document.getElementById("menu");el.style.display=el.style.display==="block"?"none":"block"}
+function openAdmin(){document.getElementById("menu").style.display="none";document.getElementById("loginModal").style.display="flex"}
+function login(){if(document.getElementById("adminPass").value===ADMIN_PASSWORD){admin=true;closeModal("loginModal");document.getElementById("adminModal").style.display="flex";showAdmin()}else alert("Wrong password")}
+async function addModel(){
+ const name=document.getElementById("modelName").value.trim();
+ const link=document.getElementById("modelLink").value.trim();
+ const image=document.getElementById("modelImage").value.trim();
+ const desc=document.getElementById("modelDesc").value.trim();
+ const picker=document.getElementById("modelFiles");
+ const files=Array.from(picker.files||[]);
+ if(!files.length&&!link){alert("ফাইল বেছে নাও অথবা Download link দাও।");return}
+ try{
+  if(files.length){
+   for(let i=0;i<files.length;i++){
+    const file=files[i],id=Date.now()+"_"+i+"_"+Math.random().toString(36).slice(2,8);
+    const modelName=(files.length===1&&name)?name:file.name.replace(/\.[^.]+$/,"");
+    await storeFile(id,file);
+    models.unshift({id,name:modelName||file.name,image,link:"",desc,localFile:true,fileName:file.name});
+   }
+  }else{
+   models.unshift({id:Date.now(),name:name||"Untitled Model",image,link,desc,localFile:false});
+  }
+  save();render();showAdmin();
+  ["modelName","modelImage","modelLink","modelDesc","modelFiles"].forEach(id=>document.getElementById(id).value="");
+  alert(files.length?files.length+"টি ফাইল যোগ হয়েছে।":"মডেল যোগ হয়েছে।");
+ }catch(e){alert("ফাইল যোগ করা যায়নি। ফোনের স্টোরেজ বা ব্রাউজার অনুমতি পরীক্ষা করো।")}
+}
+function showAdmin(){document.getElementById("adminList").innerHTML="<hr><h3>Manage Models</h3>"+models.map(m=>`<p>${escapeHtml(m.name)} <button class="secondary" onclick="deleteModel('${m.id}')">Delete</button></p>`).join("")}
+async function deleteModel(id){if(confirm("এই মডেলটি ডিলিট করবে?")){const m=models.find(x=>String(x.id)===String(id));if(m&&m.localFile)await removeStoredFile(id);models=models.filter(x=>String(x.id)!==String(id));save();render();showAdmin()}}
+function closeModal(id){document.getElementById(id).style.display="none"}
+function openWhatsApp(){window.open("https://whatsapp.com/channel/0029VbEVpxg1NCrYEDuvVu0m","_blank","noopener,noreferrer")}
+function contactUs(){alert("Contact link পরে যোগ করতে হবে।")}
+function requestModel(){alert("Request form পরে যোগ করা যাবে।")}
+render();
+</script>
+</body></html>
